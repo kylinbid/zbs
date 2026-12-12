@@ -34,9 +34,19 @@ export default {
     const url = new URL(request.url);
     const requestOrigin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") {
-      return allowedOrigins.has(requestOrigin)
-        ? json({ ok: true }, 204, requestOrigin)
-        : json({ error: "来源校验失败" }, 403);
+      if (!allowedOrigins.has(requestOrigin)) {
+        return json({ error: "来源校验失败" }, 403);
+      }
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": requestOrigin,
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Max-Age": "86400",
+          "Cache-Control": "no-store",
+        },
+      });
     }
     if (request.method !== "POST" || url.pathname !== "/api/contact") {
       return json({ error: "接口不存在" }, 404);
