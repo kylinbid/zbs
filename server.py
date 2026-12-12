@@ -361,8 +361,12 @@ class Handler(BaseHTTPRequestHandler):
         except RuntimeError as error:
             self.send_json(503, {"error": str(error)})
             return
-        except (smtplib.SMTPException, TimeoutError, OSError):
-            self.send_json(503, {"error": "邮件服务暂时不可用，请稍后重试"})
+        except (smtplib.SMTPException, TimeoutError, OSError) as error:
+            detail = str(error).strip()
+            if detail:
+                self.send_json(503, {"error": "邮件服务暂时不可用：" + detail[:160]})
+            else:
+                self.send_json(503, {"error": "邮件服务暂时不可用：" + type(error).__name__})
             return
 
         mark_duplicate(duplicate_key)
