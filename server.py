@@ -20,6 +20,14 @@ CONFIG_FILES = (
     Path("/home/codespace/.config/zbs/.mail.env"),
     ROOT / ".mail.env",
 )
+ALLOWED_ORIGINS = {
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://www.zhaocaishi.com,https://kylinbid.github.io,http://127.0.0.1:4173,http://localhost:4173",
+    ).split(",")
+    if origin.strip()
+}
 
 
 def load_local_env():
@@ -175,6 +183,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("X-Frame-Options", "DENY")
@@ -185,13 +199,15 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return False
-        parsed = urlparse(origin)
-        return parsed.netloc.lower() == (self.headers.get("Host") or "").lower()
+        return origin in ALLOWED_ORIGINS
 
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/":
             path = "/index.html"
+        if path == "/api/health":
+            self.send_json(200, {"ok": True, "mailConfigured": bool(SMTP_USER and SMTP_PASSWORD)})
+            return
         if path == "/api/csrf":
             ip = self.client_address[0]
             self.send_json(200, {"token": issue_csrf_token(ip)})
@@ -250,6 +266,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
         self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        self.end_headers()
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin")
+        if origin not in ALLOWED_ORIGINS:
+            self.send_json(403, {"error": "来源校验失败"})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_POST(self):

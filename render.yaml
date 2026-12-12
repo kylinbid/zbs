@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: zbs-contact-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: MAIL_TO
+        value: findbid@163.com
+      - key: SMTP_HOST
+        value: smtp.163.com
+      - key: SMTP_PORT
+        value: 465
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://www.zhaocaishi.com,https://kylinbid.github.io
