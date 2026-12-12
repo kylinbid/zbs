@@ -1,0 +1,12 @@
+name = "zbs-contact-api"
+main = "worker/contact.js"
+compatibility_date = "2026-12-12"
+workers_dev = false
+
+[[routes]]
+pattern = "www.zhaocaishi.com/api/*"
+zone_name = "zhaocaishi.com"
+
+[[kv_namespaces]]
+binding = "ZBS_KV"
+id = "8a3697283aad42b0937f2631ef650a5b"
