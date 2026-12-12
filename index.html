@@ -7,7 +7,7 @@
 <meta name="description" content="招采师提供招投标、政府采购、电子招投标、标书编制、供应商管理与招采成本控制实务课程，包含法规速查、实战问答和学习路径。">
 <meta name="keywords" content="招采培训,招投标培训,政府采购培训,招标采购实务,招采师">
 <meta name="author" content="招采师">
-<meta name="zbs-api-base" content="https://zbs-contact-api.onrender.com">
+<meta name="zbs-api-base" content="https://zbs-contact-api.fdebok.workers.dev">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="googlebot" content="index, follow">
 <meta name="baiduspider" content="index, follow">
@@ -2055,17 +2055,8 @@
   var websiteField = document.getElementById('cWebsite');
   var apiBaseMeta = document.querySelector('meta[name="zbs-api-base"]');
   var apiBase = apiBaseMeta ? apiBaseMeta.getAttribute('content').replace(/\/+$/, '') : '';
-  var csrfToken = '';
   if (websiteField) websiteField.value = '';
   if (startedAt) startedAt.value = String(Date.now());
-  function refreshCsrf(){
-    if (!apiBase) return;
-    fetch(apiBase + '/api/csrf', {method:'GET', cache:'no-store'})
-      .then(function(response){ return response.ok ? response.json() : Promise.reject(new Error('留言服务暂时不可用')); })
-      .then(function(data){ csrfToken = data.token || ''; })
-      .catch(function(error){ formMsg.className = 'form-msg err'; formMsg.textContent = error.message; });
-  }
-  refreshCsrf();
   if (form) {
     form.addEventListener('reset', function(){
       window.setTimeout(function(){
@@ -2109,14 +2100,13 @@
       formMsg.className = '';
       formMsg.textContent = '';
       if (websiteField) websiteField.value = '';
-      if (!apiBase || !csrfToken) {
+      if (!apiBase) {
         formMsg.className = 'form-msg err';
-        formMsg.textContent = '留言服务正在初始化，请稍后重试。';
+        formMsg.textContent = '留言服务地址未配置，请稍后重试。';
         if (submitButton) {
           submitButton.disabled = false;
           submitButton.innerHTML = '<svg class="ic"><use href="#i-mail"/></svg>提交留言';
         }
-        refreshCsrf();
         return;
       }
       if (submitButton) {
@@ -2134,7 +2124,6 @@
           type:type,
           message:msg,
           website:'',
-          csrf:csrfToken,
           startedAt:startedAt ? startedAt.value : ''
         })
       }).then(function(response){
@@ -2147,7 +2136,6 @@
         formMsg.textContent = '留言已直接发送到客服邮箱，我们会尽快联系您。';
         form.reset();
         if (startedAt) startedAt.value = String(Date.now());
-        refreshCsrf();
       }).catch(function(error){
         formMsg.className = 'form-msg err';
         formMsg.textContent = error.message || '留言发送失败，请稍后重试。';
