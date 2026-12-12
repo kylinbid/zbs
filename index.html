@@ -1506,7 +1506,7 @@
 
       <div class="form-card">
         <h3>在线留言</h3>
-        <p class="form-lead">填好下面几项，提交后会直接发送到客服邮箱，无需打开本地邮件软件。</p>
+        <p class="form-lead">填好下面几项，提交后会打开您的邮件应用草稿，确认发送即可。</p>
         <form id="contactForm" novalidate>
           <input id="cWebsite" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
           <input id="cStartedAt" name="startedAt" type="hidden">
@@ -2052,16 +2052,8 @@
   var formMsg = document.getElementById('formMsg');
   var startedAt = document.getElementById('cStartedAt');
   var websiteField = document.getElementById('cWebsite');
-  var csrfToken = '';
   if (websiteField) websiteField.value = '';
   if (startedAt) startedAt.value = String(Date.now());
-  function refreshCsrf(){
-    fetch('/api/csrf', {method:'GET', credentials:'same-origin', cache:'no-store'})
-      .then(function(response){ return response.ok ? response.json() : Promise.reject(new Error('页面校验初始化失败')); })
-      .then(function(data){ csrfToken = data.token || ''; })
-      .catch(function(error){ formMsg.className = 'form-msg err'; formMsg.textContent = error.message; });
-  }
-  refreshCsrf();
   if (form) {
     form.addEventListener('reset', function(){
       window.setTimeout(function(){
@@ -2105,48 +2097,27 @@
       formMsg.className = '';
       formMsg.textContent = '';
       if (websiteField) websiteField.value = '';
-      if (!csrfToken) {
-        formMsg.className = 'form-msg err';
-        formMsg.textContent = '页面校验尚未就绪，请刷新后重试。';
+      var subject = '招采师网站留言 - ' + type;
+      var body = [
+        '姓名：' + name,
+        '单位：' + (org || '未填写'),
+        '联系方式：' + contact,
+        '咨询类型：' + type,
+        '',
+        '具体需求：',
+        msg
+      ].join('\n');
+      var mailto = 'mailto:findbid@163.com'
+        + '?subject=' + encodeURIComponent(subject)
+        + '&body=' + encodeURIComponent(body);
+
+      formMsg.className = 'form-msg ok';
+      formMsg.textContent = '正在打开邮件应用草稿，请确认并发送。';
+      window.location.href = mailto;
+      if (submitButton) {
         submitButton.disabled = false;
         submitButton.innerHTML = '<svg class="ic"><use href="#i-mail"/></svg>提交留言';
-        return;
       }
-
-      fetch('/api/contact', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          name: name,
-          org: org,
-          contact: contact,
-          type: type,
-          message: msg,
-          website: '',
-          csrf: csrfToken,
-          startedAt: startedAt ? startedAt.value : ''
-        })
-      }).then(function(response){
-        return response.json().catch(function(){ return {}; }).then(function(data){
-          if (!response.ok) throw new Error(data.error || ('发送失败（HTTP ' + response.status + '）'));
-          return data;
-        });
-      }).then(function(){
-        formMsg.className = 'form-msg ok';
-        formMsg.textContent = '留言已直接发送，我们会尽快联系您。';
-        form.reset();
-        if (startedAt) startedAt.value = String(Date.now());
-        refreshCsrf();
-      }).catch(function(error){
-        formMsg.className = 'form-msg err';
-        formMsg.textContent = error.message || '发送失败，请稍后重试。';
-      }).finally(function(){
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.innerHTML = '<svg class="ic"><use href="#i-mail"/></svg>提交留言';
-        }
-      });
     });
   }
 
