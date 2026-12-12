@@ -57,7 +57,12 @@ export default {
 
     let payload;
     try {
-      payload = await request.json();
+      const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+      if (contentType.includes("application/json")) {
+        payload = await request.json();
+      } else {
+        payload = JSON.parse(await request.text());
+      }
     } catch {
       return json({ error: "提交数据格式错误" }, 400);
     }
